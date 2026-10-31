@@ -1,0 +1,72 @@
+<app-endpoint-header
+  title="Search"
+  description="Search for companies, symbols, exchanges and instrument types."
+  backendRoute="GET /api/market/search?q={query}"
+/>
+
+<div class="max-w-lg">
+  <input
+    type="search"
+    [ngModel]="inputValue()"
+    (ngModelChange)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    placeholder="Search by company name or ticker..."
+    class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+  />
+</div>
+
+<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <div class="lg:col-span-2">
+    @if (search.isLoading()) {
+      <app-loading-skeleton [rows]="5" />
+    } @else if (apiError(); as err) {
+      <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+    } @else if (inputValue().trim() === '') {
+      <app-empty-state title="Start typing to search" message="Try a company name like 'apple' or a ticker like 'AAPL'." />
+    } @else if (search.hasValue() && search.value().items.length) {
+      <ul class="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+        @for (item of search.value().items; track item.symbol; let i = $index) {
+          <li>
+            <button
+              type="button"
+              (click)="go(item)"
+              class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              [class]="i === activeIndex() ? 'bg-violet-50 dark:bg-violet-900/20' : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800'"
+            >
+              <span class="flex min-w-0 items-center gap-3">
+                <span class="font-semibold text-slate-900 dark:text-white">{{ item.symbol }}</span>
+                <span class="truncate text-sm text-slate-500 dark:text-slate-400">{{ item.longName ?? item.shortName }}</span>
+              </span>
+              <span class="shrink-0 text-xs text-slate-400">{{ item.exchange }} &middot; {{ item.typeDisplay }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-empty-state title="No results" message="No matches for this query." />
+    }
+
+  </div>
+
+  <div>
+    <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Recent Searches</h3>
+    @if (recentSearches.entries().length) {
+      <ul class="space-y-1">
+        @for (entry of recentSearches.entries(); track entry.symbol) {
+          <li>
+            <button
+              type="button"
+              (click)="go({ symbol: entry.symbol, shortName: entry.label, longName: entry.label, exchange: null, quoteType: null, typeDisplay: null })"
+              class="flex w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-left text-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              <span class="font-medium">{{ entry.symbol }}</span>
+              <span class="truncate text-slate-400">{{ entry.label }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-sm text-slate-400">No recent searches yet.</p>
+    }
+  </div>
+</div>

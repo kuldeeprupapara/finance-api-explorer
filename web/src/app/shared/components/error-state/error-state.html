@@ -1,0 +1,24 @@
+<div
+  class="flex flex-col items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-6 text-center dark:border-rose-900/50 dark:bg-rose-950/30"
+>
+  <svg lucideTriangleAlert class="h-8 w-8 text-rose-500" aria-hidden="true"></svg>
+  <div>
+    <p class="font-medium text-rose-700 dark:text-rose-300">{{ title() }}</p>
+    @if (message()) {
+      <p class="mt-1 text-sm text-rose-600/90 dark:text-rose-400/90">{{ message() }}</p>
+    }
+    @if (code()) {
+      <p class="mt-1 font-mono text-xs text-rose-500/80 dark:text-rose-500/70">{{ code() }}</p>
+    }
+  </div>
+  @if (retryable()) {
+    <button
+      type="button"
+      (click)="retry.emit()"
+      class="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950"
+    >
+      <svg lucideRefreshCw class="h-4 w-4" aria-hidden="true"></svg>
+      Retry
+    </button>
+  }
+</div>

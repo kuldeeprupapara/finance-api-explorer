@@ -1,0 +1,26 @@
+<div class="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+  <app-sidebar />
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-header />
+
+    <main class="flex-1 overflow-y-auto">
+      <div class="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
+        @if (breadcrumbs().length > 1) {
+          <nav class="mb-3 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
+            @for (crumb of breadcrumbs(); track crumb.url; let last = $last) {
+              @if (!last) {
+                <a [routerLink]="crumb.url" class="hover:text-violet-600 dark:hover:text-violet-400">{{ crumb.label }}</a>
+                <span>/</span>
+              } @else {
+                <span class="font-medium text-slate-700 dark:text-slate-200">{{ crumb.label }}</span>
+              }
+            }
+          </nav>
+        }
+
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+</div>

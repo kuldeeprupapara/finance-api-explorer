@@ -1,0 +1,30 @@
+<app-endpoint-header
+  [title]="'Sustainability -- ' + symbol()"
+  description="Available ESG scores and reporting dates."
+  backendRoute="GET /api/company/{symbol}/sustainability"
+/>
+
+@if (sustainability.isLoading()) {
+  <app-loading-skeleton variant="card" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+} @else if (sustainability.hasValue()) {
+  @let s = sustainability.value();
+
+  @if (hasAnyScore()) {
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <app-financial-metric-card label="Total ESG Score" [value]="formatNumber(s.totalEsg)" />
+      <app-financial-metric-card label="Environment" [value]="formatNumber(s.environmentScore)" />
+      <app-financial-metric-card label="Social" [value]="formatNumber(s.socialScore)" />
+      <app-financial-metric-card label="Governance" [value]="formatNumber(s.governanceScore)" />
+    </div>
+    <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      Peer group: {{ s.peerGroup ?? '—' }} &middot; Rated {{ formatEpochDate(s.ratingMonthEpoch) }}
+    </p>
+    <div class="mt-3">
+      <app-data-freshness-indicator [metadata]="s.metadata" />
+    </div>
+  } @else {
+    <app-empty-state title="No ESG scores available for this symbol" />
+  }
+}

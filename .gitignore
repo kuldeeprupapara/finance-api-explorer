@@ -1,0 +1,20 @@
+# Project dependencies and generated output
+web/node_modules/
+web/dist/
+web/.angular/
+web/out-tsc/
+backend/target/
+backend/.m2/
+backend/.m2-validation/
+
+# Editor files
+.idea/
+.vscode/
+*.iml
+
+# Local credentials and operating-system files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

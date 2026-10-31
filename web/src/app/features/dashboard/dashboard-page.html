@@ -1,0 +1,212 @@
+<section class="stocklens-dashboard">
+  <!-- Header -->
+  <header class="db-header">
+    <div class="db-greeting">
+      <h1>{{ greeting() }}, {{ userName }}</h1>
+      <p>Here's what's happening in the {{ selectedRegion().adjective }} markets today.</p>
+    </div>
+
+    <div class="db-header-right">
+      <div class="db-clock">
+        <strong>{{ dateText() }}</strong>
+        <div class="db-clock-sub">
+          <span>{{ timeText() }}</span>
+          @if (marketStatus(); as ms) {
+            <span class="db-status"><i class="dot" [class.on]="ms.active"></i>{{ ms.label }} ({{ selectedRegion().exchange }})</span>
+            <small [class.on]="ms.active">{{ ms.note }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="region-wrap">
+        <button type="button" class="region-picker" (click)="toggleRegionMenu($event)">
+          <span>{{ selectedRegion().flag }}</span>
+          <b>{{ selectedRegion().label }}</b>
+          <span class="chev">⌄</span>
+        </button>
+        @if (regionMenuOpen()) {
+          <div class="region-menu" (click)="$event.stopPropagation()">
+            @for (region of regions; track region.code) {
+              <button type="button" [class.active]="region.code === selectedRegion().code" (click)="selectRegion(region)">
+                <span>{{ region.flag }}</span>{{ region.label }}
+                @if (region.code === selectedRegion().code) { <b>✓</b> }
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- Index strip -->
+  <div class="index-strip">
+    @if (marketSummary.isLoading()) {
+      <!-- PLACEHOLDER: your existing <app-loading-skeleton ... /> -->
+    } @else if (marketSummary.hasValue()) {
+      @for (idx of marketSummary.value()!.indices.slice(0, 5); track idx.symbol) {
+        <div class="index-card">
+          <span class="ic-name">{{ idx.shortName ?? idx.symbol }}</span>
+          <div class="ic-body">
+            <div>
+              <b class="ic-price">{{ formatNumber(idx.regularMarketPrice) }}</b>
+              <div class="ic-change" [class]="'ic-change ' + tone(idx.changePercent)">
+                <span>{{ signedNumber(idx.change) }}</span>
+                <span>{{ signedPercent(idx.changePercent) }}</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 100 30" preserveAspectRatio="none" [class]="'spark-svg ' + tone(idx.changePercent)">
+              <polyline [attr.points]="sparkSeeded(idx.symbol, idx.changePercent)" fill="none" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty">{{ selectedRegion().adjective }} index data is currently unavailable.</p>
+      }
+    }
+  </div>
+
+  <!-- Chart + Watchlist -->
+  <div class="db-row db-row-a">
+    <div class="lens-panel chart-panel">
+      <div class="mc-head">
+        <div>
+          <h2>{{ benchmarkIndex()?.shortName ?? selectedRegion().label + ' benchmark' }}</h2>
+          @if (headerPrice(); as hp) {
+            <div class="mc-price">
+              <b>{{ formatNumber(hp.price) }}</b>
+              <span [class]="'mc-delta ' + tone(hp.change)">{{ signedNumber(hp.change) }} ({{ signedPercent(hp.pct) }})</span>
+            </div>
+          }
+        </div>
+        <div class="range-tabs">
+          @for (r of chartRanges; track r.key) {
+            <button type="button" class="range-chip" [class.range-active]="chartRange().key === r.key" (click)="setRange(r)">{{ r.key }}</button>
+          }
+        </div>
+      </div>
+      <div class="mc-chart-wrap">
+        <div #mainChartHost class="mc-chart"></div>
+        @if (previewChart.isLoading()) { <div class="mc-overlay">Loading chart…</div> }
+        @else if (previewChart.hasValue() && !previewChart.value()?.candles?.length) { <div class="mc-overlay">No price history available.</div> }
+      </div>
+    </div>
+
+    <div class="lens-panel watch-panel">
+      <div class="panel-title">
+        <h2>My Watchlist ({{ selectedRegion().label }})</h2>
+        <a class="view-all">View All →</a>
+      </div>
+      <div class="watch-head">
+        <span>Symbol</span><span>Company</span>
+        <span class="r">Price ({{ selectedRegion().currency }})</span><span class="r">Change</span><span class="r">1D Chart</span><span></span>
+      </div>
+      @for (q of watchlistQuotes(); track q.symbol) {
+        <div class="watch-row" role="button" tabindex="0" (click)="openSymbol(q.symbol)" (keydown.enter)="openSymbol(q.symbol)">
+          <b>{{ shortSymbol(q.symbol) }}</b>
+          <span class="company">{{ q.shortName ?? q.longName ?? 'Live equity' }}</span>
+          <span class="r mono">{{ formatNumber(q.regularMarketPrice) }}</span>
+          <span class="r mono" [class]="'r mono ' + tone(q.changePercent)">{{ signedPercent(q.changePercent) }}</span>
+          <svg class="r" viewBox="0 0 100 30" preserveAspectRatio="none" [class]="'r spark-svg ' + tone(q.changePercent)">
+            <polyline [attr.points]="sparkSeeded(q.symbol, q.changePercent)" fill="none" stroke-width="2" />
+          </svg>
+          <button type="button" class="kebab" title="Remove from watchlist" (click)="removeFromWatchlist(q.symbol, $event)">⋮</button>
+        </div>
+      } @empty {
+        <p class="empty">Your watchlist is empty or still loading.</p>
+      }
+    </div>
+  </div>
+
+  <!-- Sector / Movers / News / Events / Quick actions -->
+  <div class="db-grid">
+    <div class="lens-panel area-sector">
+      <div class="panel-title">
+        <h2>Sector Performance ({{ selectedRegion().label }})</h2>
+        <div class="range-tabs">
+          @for (r of sectorRanges; track r.key) {
+            <button type="button" class="range-chip" [class.range-active]="sectorRange().key === r.key" (click)="setSectorRange(r)">{{ r.key }}</button>
+          }
+        </div>
+      </div>
+      <div class="sector-wrap">
+        <div #sectorHost class="sector-host"></div>
+        @if (sectorData.isLoading()) { <div class="mc-overlay">Loading sectors…</div> }
+        @else if (!sectorTiles().length) { <div class="mc-overlay">Sector data is not available for this region yet.</div> }
+      </div>
+    </div>
+
+    <div class="lens-panel area-movers">
+      <div class="panel-title">
+        <h2>Top Movers ({{ selectedRegion().label }})</h2>
+        <span class="live-tag" [class.on]="streamState() === 'connected'">
+          {{ streamState() === 'connected' ? 'Live' : streamState() === 'error' ? 'Offline' : 'Connecting' }}
+        </span>
+      </div>
+      <div class="gi-tabs">
+        <button type="button" [class.active]="moversTab() === 'gainers'" (click)="moversTab.set('gainers')">Top Gainers</button>
+        <button type="button" [class.active]="moversTab() === 'losers'" (click)="moversTab.set('losers')">Top Losers</button>
+        <button type="button" [class.active]="moversTab() === 'active'" (click)="moversTab.set('active')">Most Active</button>
+      </div>
+      <div class="mv-head"><span>Symbol</span><span class="r">Price ({{ selectedRegion().currency }})</span><span class="r">Change</span><span class="r">Volume</span></div>
+      @for (q of movers(); track q.symbol) {
+        <div class="mv-row" role="button" tabindex="0" (click)="openSymbol(q.symbol)" (keydown.enter)="openSymbol(q.symbol)">
+          <b>{{ shortSymbol(q.symbol) }}</b>
+          <span class="r mono">{{ formatNumber(q.regularMarketPrice) }}</span>
+          <span class="r mono" [class]="'r mono ' + tone(q.changePercent)">{{ signedPercent(q.changePercent) }}</span>
+          <span class="r mono">{{ compactVolume(q.volume) }}</span>
+        </div>
+      } @empty {
+        <p class="empty">Waiting for live prices.</p>
+      }
+    </div>
+
+    <div class="lens-panel area-news">
+      <div class="panel-title">
+        <h2>Key News ({{ selectedRegion().label }})</h2>
+        <a class="view-all">View All →</a>
+      </div>
+      <!-- PLACEHOLDER: your existing <app-news-headlines ...> bound to marketNews -->
+    </div>
+
+    <div class="lens-panel area-events">
+      <div class="panel-title">
+        <h2>Upcoming Events ({{ selectedRegion().label }})</h2>
+        <a class="view-all">View All →</a>
+      </div>
+      <div class="gi-tabs">
+        @for (t of eventTabs; track t) {
+          <button type="button" [class.active]="eventTab() === t" (click)="eventTab.set(t)">{{ t }}</button>
+        }
+      </div>
+      <div class="ev-head"><span>Date</span><span>Event</span><span>Company</span><span class="r">Estimate ({{ selectedRegion().currency }})</span></div>
+      @for (e of eventRows(); track e.date + e.company) {
+        <div class="ev-row">
+          <span>{{ e.date }}</span><span>{{ e.event }}</span><span>{{ e.company }}</span><span class="r mono">{{ e.estimate }}</span>
+        </div>
+      } @empty {
+        <p class="empty">No provider-backed {{ eventTab().toLowerCase() }} events to display.</p>
+      }
+    </div>
+
+    <div class="lens-panel area-actions">
+      <div class="panel-title"><h2>Quick Actions</h2></div>
+      <div class="actions-grid">
+        @for (a of quickActions; track a.title) {
+          <a class="action-card" [routerLink]="a.route">
+            <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              @switch (a.icon) {
+                @case ('search') { <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /> }
+                @case ('bars') { <path d="M6 20V10M12 20V4M18 20v-7" /> }
+                @case ('scale') { <path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 006 0L5 7zM19 7l-3 7a3 3 0 006 0l-3-7zM8 21h8" /> }
+                @case ('bell') { <path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0" /> }
+              }
+            </svg>
+            <strong>{{ a.title }}</strong>
+            <span>{{ a.text }}</span>
+            <i class="chev-r">›</i>
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</section>

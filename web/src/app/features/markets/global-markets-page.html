@@ -1,0 +1,237 @@
+<section class="global-markets">
+  <header class="gm-header">
+    <div>
+      <h1>Global Markets</h1>
+      <p>Track major indices, market movements and data across the world.</p>
+    </div>
+    <div class="gm-header-right">
+      <div class="gm-header-actions">
+        <span class="live-badge" [class.live]="streamState() === 'live'">
+          <i></i>
+          @switch (streamState()) {
+            @case ('live') { Live streaming }
+            @case ('reconnecting') { Reconnecting }
+            @case ('unavailable') { Stream unavailable }
+            @default { Connecting }
+          }
+        </span>
+        <a class="clock-link" routerLink="/markets/clock">Market clock →</a>
+      </div>
+      <strong class="gm-date">{{ headerDate() }}</strong>
+      @if (marketStatus(); as ms) {
+        <span class="gm-status"><i class="dot" [class.on]="ms.active"></i>{{ ms.label }}</span>
+        <small class="gm-closes" [class.on]="ms.active">{{ ms.note }}</small>
+      }
+    </div>
+  </header>
+
+  <nav class="gm-tabs">
+    @for (group of marketGroups; track group.label) {
+      <button type="button" class="market-tab" [class.active]="activeGroup().label === group.label" (click)="setMarketGroup(group)">
+        {{ group.label }}
+      </button>
+    }
+  </nav>
+
+  @if (apiError(); as err) {
+    <!-- PLACEHOLDER: your existing <app-error-state ... (retry)="retry()" /> -->
+  } @else {
+    <!-- Index strip -->
+    <div class="index-strip">
+      @if (summary.isLoading()) {
+        <!-- PLACEHOLDER: your existing <app-loading-skeleton ... /> -->
+      } @else if (summary.hasValue()) {
+        @for (index of selectedIndices().slice(0, 5); track index.symbol) {
+          <div class="global-index-card">
+            <span class="ic-name">{{ index.shortName ?? index.symbol }}</span>
+            <div class="ic-body">
+              <div>
+                <b class="ic-price">{{ formatNumber(index.regularMarketPrice) }}</b>
+                <div class="ic-change" [class]="'ic-change ' + tone(index.changePercent)">
+                  <span>{{ formatNumber(index.change) }}</span>
+                  <span>{{ formatPercent(index.changePercent) }}</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 100 30" preserveAspectRatio="none" [class]="'spark-svg ' + tone(index.changePercent)">
+                <polyline [attr.points]="sparkSeeded(index.symbol, index.changePercent)" fill="none" stroke-width="2" />
+              </svg>
+            </div>
+          </div>
+        } @empty {
+          <p class="empty">No market indices are available for {{ selectedRegion().label }}.</p>
+        }
+      }
+    </div>
+
+    <!-- Main chart + Global Indices -->
+    <div class="gm-row gm-row-a">
+      <div class="market-panel main-chart-panel">
+        <div class="mc-head">
+          <div>
+            <h2>{{ benchmarkIndex()?.shortName ?? selectedRegion().label + ' benchmark' }}</h2>
+            @if (headerPrice(); as hp) {
+              <div class="mc-price">
+                <b>{{ formatNumber(hp.price) }}</b>
+                <span [class]="'mc-delta ' + tone(hp.change)">{{ formatNumber(hp.change) }} ({{ formatPercent(hp.pct) }})</span>
+              </div>
+            }
+          </div>
+          <div class="range-tabs">
+            @for (r of chartRanges; track r.key) {
+              <button type="button" [class.range-active]="chartRange().key === r.key" class="range-chip" (click)="setRange(r)">{{ r.key }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="mc-chart-wrap">
+          <div #mainChartHost class="mc-chart"></div>
+          @if (benchmarkChart.isLoading()) { <div class="mc-overlay">Loading chart…</div> }
+          @else if (benchmarkChart.hasValue() && !benchmarkChart.value()?.candles?.length) { <div class="mc-overlay">No price history available.</div> }
+        </div>
+
+        @if (stats(); as st) {
+          <div class="mc-stats">
+            <div><small>Open</small><b>{{ formatNumber(st.open) }}</b></div>
+            <div><small>Prev Close</small><b>{{ formatNumber(st.prevClose) }}</b></div>
+            <div><small>Day High</small><b>{{ formatNumber(st.dayHigh) }}</b></div>
+            <div><small>Day Low</small><b>{{ formatNumber(st.dayLow) }}</b></div>
+            <div><small>52W High</small><b>{{ formatNumber(st.high52) }}</b></div>
+            <div><small>52W Low</small><b>{{ formatNumber(st.low52) }}</b></div>
+          </div>
+        }
+      </div>
+
+      <div class="market-panel gi-panel">
+        <div class="panel-title">
+          <h2>Global Indices</h2>
+          <a class="view-all">Live snapshots</a>
+        </div>
+        <div class="gi-tabs">
+          @for (t of indexTabs; track t) {
+            <button type="button" [class.active]="indexTab() === t" (click)="indexTab.set(t)">{{ t }}</button>
+          }
+        </div>
+        <div class="gi-head"><span>Index</span><span>Region</span><span class="r">Last</span><span class="r">Change</span><span class="r">1D Chart</span></div>
+        <div class="gi-body">
+          @for (index of tableIndices(); track index.symbol) {
+            <div class="gi-row">
+              <b>{{ index.flag }} {{ index.shortName ?? index.symbol }}</b>
+              <span>{{ index.region }}</span>
+              <span class="r mono">{{ formatNumber(index.regularMarketPrice) }}</span>
+              <span class="r mono" [class]="'r mono ' + tone(index.changePercent)">{{ formatPercent(index.changePercent) }}</span>
+              <svg class="r" viewBox="0 0 100 30" preserveAspectRatio="none" [class]="'r spark-svg ' + tone(index.changePercent)">
+                <polyline [attr.points]="sparkSeeded(index.symbol, index.changePercent)" fill="none" stroke-width="2" />
+              </svg>
+            </div>
+          } @empty {
+            <p class="empty">
+              @if (indexTab() === 'Sectors' || indexTab() === 'Futures') { {{ indexTab() }} data is not available yet. }
+              @else { Loading world indices… }
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Heatmap + Asset classes -->
+    <div class="gm-row gm-row-b">
+      <div class="market-panel heatmap-panel">
+        <div class="panel-title">
+          <h2>World Markets Heatmap</h2>
+          <div class="gi-tabs compact">
+            <button type="button" class="active">Indices</button>
+            <button type="button" disabled title="Sector data is not available yet">Sectors</button>
+          </div>
+        </div>
+        <div class="heat-layout">
+          <div class="heat-map">
+            <div #worldMapHost class="world-map-canvas"></div>
+            <div class="heat-legend">
+              <div class="heat-bar"></div>
+              <div class="heat-ticks">
+                <span style="left:0%">-3%</span>
+                <span style="left:33.3%">-1%</span>
+                <span style="left:50%">0%</span>
+                <span style="left:66.7%">+1%</span>
+                <span style="left:100%">+3%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="heat-table">
+            <div class="heat-head"><span>Region</span><span class="r">1D Change</span><span class="r">YTD Change</span></div>
+            @for (item of regionalPerformance(); track item.region) {
+              <div class="heat-row">
+                <span class="heat-region"><i>{{ item.flag }}</i>{{ item.region }}</span>
+                <b class="r mono" [class]="'r mono ' + tone(item.change)">{{ item.change === null ? '—' : formatPercent(item.change) }}</b>
+                <b class="r mono" [class]="'r mono ' + tone(item.ytd)">{{ item.ytd === null ? '—' : formatPercent(item.ytd) }}</b>
+              </div>
+            } @empty {
+              <p class="empty">Market regions are loading</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="market-panel asset-panel">
+        <div class="panel-title">
+          <h2>Asset Classes</h2>
+          <a class="view-all">Provider data</a>
+        </div>
+        <div class="asset-grid">
+          @for (a of instruments.value() ?? []; track a.symbol) {
+            <div class="asset-card">
+              <span class="asset-icon">{{ a.icon }}</span>
+              <div class="asset-info">
+                <small>{{ a.label }}</small>
+                <b>{{ money(a.price, a.currency) }}</b>
+                <em [class]="tone(a.pct)">{{ a.pct === null ? '—' : formatPercent(a.pct) }}</em>
+              </div>
+              <svg viewBox="0 0 100 30" preserveAspectRatio="none" [class]="'spark-svg ' + tone(a.pct)">
+                <polyline [attr.points]="sparkFromCloses(a.closes)" fill="none" stroke-width="2" />
+              </svg>
+            </div>
+          } @empty {
+            <p class="empty">Loading asset classes…</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Movers + News -->
+    <div class="gm-row gm-row-c">
+      <div class="market-panel">
+        <div class="panel-title"><h2>Top Gainers</h2><span class="pill">Global</span></div>
+        <div class="mv-head"><span>#</span><span>Symbol</span><span>Region</span><span class="r">Last</span><span class="r">Change</span></div>
+        @for (index of topGainers(); track index.symbol; let i = $index) {
+          <div class="mv-row">
+            <span>{{ i + 1 }}</span>
+            <b>{{ index.flag }} {{ index.shortName ?? index.symbol }}</b>
+            <span>{{ index.region }}</span>
+            <span class="r mono">{{ formatNumber(index.regularMarketPrice) }}</span>
+            <span class="r mono up">{{ formatPercent(index.changePercent) }}</span>
+          </div>
+        } @empty { <p class="empty">Loading movers</p> }
+      </div>
+
+      <div class="market-panel">
+        <div class="panel-title"><h2>Top Losers</h2><span class="pill">Global</span></div>
+        <div class="mv-head"><span>#</span><span>Symbol</span><span>Region</span><span class="r">Last</span><span class="r">Change</span></div>
+        @for (index of topLosers(); track index.symbol; let i = $index) {
+          <div class="mv-row">
+            <span>{{ i + 1 }}</span>
+            <b>{{ index.flag }} {{ index.shortName ?? index.symbol }}</b>
+            <span>{{ index.region }}</span>
+            <span class="r mono">{{ formatNumber(index.regularMarketPrice) }}</span>
+            <span class="r mono down">{{ formatPercent(index.changePercent) }}</span>
+          </div>
+        } @empty { <p class="empty">Loading movers</p> }
+      </div>
+
+      <div class="market-panel news-panel">
+        <div class="panel-title"><h2>Global Market News</h2><span class="pill">{{ selectedRegion().label }}</span></div>
+        <!-- PLACEHOLDER: your existing <app-news-headlines ...> bound to marketNews -->
+      </div>
+    </div>
+  }
+</section>

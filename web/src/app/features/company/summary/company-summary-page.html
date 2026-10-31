@@ -1,0 +1,96 @@
+<app-endpoint-header
+  [title]="'Quote Summary -- ' + symbol()"
+  description="A concise valuation, price and trading overview."
+  backendRoute="GET /api/company/{symbol}/summary"
+/>
+
+@if (summary.isLoading()) {
+  <app-loading-skeleton variant="card" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+} @else if (summary.hasValue()) {
+  @let s = summary.value();
+  <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div class="bg-gradient-to-r from-violet-50 via-white to-white px-5 py-5 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900">
+      <div class="flex flex-wrap items-start justify-between gap-5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">{{ s.longName ?? s.shortName ?? s.symbol }}</h2>
+            <span class="rounded-md bg-violet-100 px-2 py-0.5 font-mono text-xs font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200">{{ s.symbol }}</span>
+          </div>
+          <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ s.exchange ?? 'Exchange unavailable' }} · {{ s.currency ?? 'Currency unavailable' }}</p>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+          <div class="rounded-lg border border-slate-200 bg-white/85 px-4 py-3 text-right shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/50">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Current price</p>
+            <p class="mt-1 font-mono text-3xl font-bold tracking-tight text-slate-950 dark:text-white">{{ formatNumber(s.regularMarketPrice) }}</p>
+            <p class="mt-1 text-xs font-semibold" [class]="(priceMovePercent() ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ formatPercent(priceMovePercent()) }} vs. previous close
+            </p>
+          </div>
+          <a [routerLink]="['/company/profile', s.symbol]" class="inline-flex items-center rounded-md border border-violet-200 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-sm transition hover:border-violet-300 hover:bg-violet-50 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-300 dark:hover:bg-violet-950/40">View company profile →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-baseline justify-between gap-3">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white">Price & trading</h3>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Latest market context and liquidity.</p>
+        </div>
+      </div>
+      <dl class="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
+        <div class="border-l-2 border-violet-500 pl-3">
+          <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Current Price</dt>
+          <dd class="mt-1 font-mono text-lg font-bold text-slate-950 dark:text-white">{{ formatNumber(s.regularMarketPrice) }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Previous Close</dt>
+          <dd class="mt-1 font-mono text-lg font-semibold text-slate-900 dark:text-white">{{ formatNumber(s.previousClose) }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Average Volume</dt>
+          <dd class="mt-1 text-lg font-semibold text-slate-900 dark:text-white">{{ formatCompact(s.averageVolume) }}</dd>
+        </div>
+        <div class="col-span-2 sm:col-span-3">
+          <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">52-week range</dt>
+          <dd class="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <span>{{ formatNumber(s.fiftyTwoWeekLow) }}</span><span class="h-px min-w-4 flex-1 bg-slate-200 dark:bg-slate-700"></span><span>{{ formatNumber(s.fiftyTwoWeekHigh) }}</span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <h3 class="text-base font-semibold text-slate-900 dark:text-white">Valuation snapshot</h3>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Common indicators for quick comparison.</p>
+      <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <div class="flex items-center justify-between py-3 pt-0">
+          <dt class="text-sm text-slate-600 dark:text-slate-300">Market capitalization</dt>
+          <dd class="font-mono text-sm font-bold text-slate-950 dark:text-white">{{ formatCompact(s.marketCap) }}</dd>
+        </div>
+        <div class="flex items-center justify-between py-3">
+          <dt class="text-sm text-slate-600 dark:text-slate-300">Trailing P/E</dt>
+          <dd class="font-mono text-sm font-bold text-slate-950 dark:text-white">{{ formatNumber(s.trailingPE) }}</dd>
+        </div>
+        <div class="flex items-center justify-between py-3">
+          <dt class="text-sm text-slate-600 dark:text-slate-300">Forward P/E</dt>
+          <dd class="font-mono text-sm font-bold text-slate-950 dark:text-white">{{ formatNumber(s.forwardPE) }}</dd>
+        </div>
+        <div class="flex items-center justify-between pb-0 pt-3">
+          <dt class="text-sm text-slate-600 dark:text-slate-300">Dividend yield</dt>
+          <dd class="font-mono text-sm font-bold text-slate-950 dark:text-white">{{ formatPercent(s.dividendYield !== null ? s.dividendYield * 100 : null) }}</dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">An em dash means Yahoo Finance does not publish that metric for the selected instrument.</p>
+    </section>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <app-data-freshness-indicator [metadata]="s.metadata" />
+    <p class="text-xs text-slate-400">Figures are supplied by the market-data provider and may be delayed.</p>
+  </div>
+}

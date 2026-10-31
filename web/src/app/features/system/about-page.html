@@ -1,0 +1,47 @@
+<app-endpoint-header title="About" description="What this explorer is, and how it's built." />
+
+<div class="max-w-2xl space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+  <p>
+    This market-data platform provides quotes, fundamentals, and market insights through a single, normalized
+    REST contract. The application communicates through a Spring Boot backend that owns authentication,
+    caching, retries, and error mapping.
+  </p>
+
+  <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Architecture</h3>
+    <pre class="overflow-x-auto rounded bg-slate-50 p-3 text-xs dark:bg-slate-950">Angular 21 (this app)
+    │  REST + JSON, via /api/*
+    ▼
+Spring Boot REST Controllers
+    │
+    ▼
+Application Services (caching)
+    │
+    ▼
+Market Data Integration Client
+    │
+    ▼
+Upstream market-data services</pre>
+  </div>
+
+  <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Live data only</h3>
+    <p>
+      Every response on this site comes from a live market-data request made moments ago -- there is no
+      sample-data fallback. If an upstream call fails, the screen shows an explicit error instead of silently
+      substituting placeholder data. Live integration status for every endpoint is visible on the
+      <a routerLink="/system/api-health" class="text-violet-600 hover:underline dark:text-violet-400">API Health</a>
+      screen, and you can exercise any endpoint directly from the
+      <a routerLink="/playground" class="text-violet-600 hover:underline dark:text-violet-400">API Playground</a>.
+    </p>
+  </div>
+
+  <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Data accuracy</h3>
+    <p>
+      Market-data services can be rate-limited, delayed, or changed without notice. Prices shown may be delayed
+      or cached; this platform is an informational tool, not an investment product, and
+      nothing here should be treated as real-time market data or financial advice.
+    </p>
+  </div>
+</div>

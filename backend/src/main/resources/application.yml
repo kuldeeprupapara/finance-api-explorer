@@ -1,0 +1,63 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: finance-api-explorer
+  webflux:
+    base-path: /
+
+app:
+  cors:
+    # Comma-delimited origins for a separately hosted SPA. Override with
+    # APP_CORS_ALLOWED_ORIGINS in a deployment; do not use a wildcard.
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+yahoo:
+  base-url: https://query1.finance.yahoo.com
+  base-url-fallback: https://query2.finance.yahoo.com
+  consent-url: https://finance.yahoo.com
+  crumb-url: https://query2.finance.yahoo.com/v1/test/getcrumb
+  connect-timeout-ms: 5000
+  response-timeout-ms: 10000
+  max-retries: 2
+  user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+  websocket:
+    url: wss://streamer.finance.yahoo.com/?version=2
+    enabled: true
+    initial-reconnect-delay-ms: 1000
+    max-reconnect-delay-ms: 30000
+    reconnect-limit: 10
+    initial-subscriptions: [GOOGL, AAPL, MSFT]
+    max-subscriptions: 25
+    stale-after-seconds: 30
+
+cache:
+  ttl-seconds:
+    search: 60
+    quote: 15
+    chart: 120
+    fundamentals: 3600
+    market-summary: 30
+    trending: 120
+    news: 300
+  max-size: 500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.example.finance: INFO
+  
+    reactor:
+      netty:
+        http:
+          server:
+            HttpServer: DEBUG

@@ -1,0 +1,37 @@
+<app-endpoint-header
+  [title]="'Holders -- ' + symbol()"
+  description="Ownership breakdown and major holder records."
+  backendRoute="GET /api/company/{symbol}/holders"
+/>
+
+@if (holders.isLoading()) {
+  <app-loading-skeleton [rows]="5" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+} @else if (holders.hasValue()) {
+  @let h = holders.value();
+
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-2">
+    <app-financial-metric-card label="Insiders % Held" [value]="formatPercent((h.insidersPercentHeld ?? 0) * 100)" />
+    <app-financial-metric-card label="Institutions % Held" [value]="formatPercent((h.institutionsPercentHeld ?? 0) * 100)" />
+  </div>
+
+  <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div>
+      <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Top Institutional Holders</h3>
+      @if (h.topInstitutionalHolders.length) {
+        <app-market-data-table [columns]="columns" [rows]="h.topInstitutionalHolders" [rowKey]="rowKeyFn" />
+      } @else {
+        <app-empty-state title="No institutional holder records available" />
+      }
+    </div>
+    <div>
+      <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Top Mutual Fund Holders</h3>
+      @if (h.topMutualFundHolders.length) {
+        <app-market-data-table [columns]="columns" [rows]="h.topMutualFundHolders" [rowKey]="rowKeyFn" />
+      } @else {
+        <app-empty-state title="No mutual fund holder records available" />
+      }
+    </div>
+  </div>
+}

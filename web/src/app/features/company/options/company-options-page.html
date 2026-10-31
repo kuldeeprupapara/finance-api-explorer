@@ -1,0 +1,44 @@
+<app-endpoint-header
+  [title]="'Options Chain -- ' + symbol()"
+  description="Calls and puts for a selected expiration date."
+  backendRoute="GET /api/company/{symbol}/options"
+/>
+
+@if (options.isLoading()) {
+  <app-loading-skeleton [rows]="5" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+} @else if (options.hasValue()) {
+  @let o = options.value();
+
+  <div class="mb-4 flex flex-wrap items-end gap-4">
+    <app-financial-metric-card label="Underlying Price" [value]="formatNumber(o.underlyingPrice)" />
+    <div class="max-w-xs">
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Expiration</label>
+      <select
+        [ngModel]="o.selectedExpiration"
+        (ngModelChange)="selectedExpiration.set($event)"
+        class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+      >
+        @for (exp of o.expirationDates; track exp) {
+          <option [value]="exp">{{ formatEpochDate(exp) }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (o.calls.length === 0 && o.puts.length === 0) {
+    <app-empty-state title="No option contracts available" message="This symbol may not have a listed options market." />
+  } @else {
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div>
+        <h3 class="mb-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">Calls</h3>
+        <app-market-data-table [columns]="columns" [rows]="o.calls" [rowKey]="rowKeyFn" />
+      </div>
+      <div>
+        <h3 class="mb-2 text-sm font-semibold text-rose-700 dark:text-rose-400">Puts</h3>
+        <app-market-data-table [columns]="columns" [rows]="o.puts" [rowKey]="rowKeyFn" />
+      </div>
+    </div>
+  }
+}

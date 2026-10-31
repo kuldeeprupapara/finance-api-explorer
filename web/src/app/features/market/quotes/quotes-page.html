@@ -1,0 +1,50 @@
+<app-endpoint-header
+  title="Multiple Quotes"
+  description="Monitor live price updates across several symbols."
+  backendRoute="GET /api/market/streaming/quotes?symbols=AAPL,MSFT"
+/>
+
+<div class="mb-4 flex flex-wrap items-start gap-4">
+  <div class="max-w-sm flex-1">
+    <app-symbol-search (symbolSelected)="addSymbol($event.symbol)" placeholder="Add a symbol to compare..." />
+  </div>
+  <div class="flex max-h-24 flex-wrap gap-2 overflow-y-auto">
+    @for (symbol of symbols(); track symbol) {
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+        {{ symbol }}
+        <button type="button" (click)="removeSymbol(symbol)" class="text-violet-500 hover:text-violet-800 dark:hover:text-violet-100">&times;</button>
+      </span>
+    }
+  </div>
+</div>
+
+<div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <div class="inline-flex items-center gap-2 rounded-full px-2.5 py-1" [class]="connectionState() === 'connected' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'">
+    <span class="h-2 w-2 rounded-full" [class]="connectionState() === 'connected' ? 'animate-pulse bg-emerald-500' : 'bg-amber-500'"></span>
+    @if (connectionState() === 'connected') {
+      Live WebSocket updates
+    } @else if (connectionState() === 'reconnecting') {
+      Reconnecting to live updates…
+    } @else if (connectionState() === 'error') {
+      Live updates unavailable
+    } @else {
+      Connecting to live updates…
+    }
+  </div>
+  @if (lastUpdated(); as updated) {
+    <span class="text-slate-400">Last updated {{ updated | date: 'mediumTime' }}</span>
+  }
+  <button type="button" (click)="refresh()" class="rounded-md border border-slate-300 px-2.5 py-1 font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Refresh now</button>
+</div>
+
+@if (symbols().length && !quotes().length && connectionState() !== 'error') {
+  <app-loading-skeleton [rows]="4" />
+} @else if (quotes().length) {
+  <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Select a quote to open its live-price detail.</p>
+  <app-market-data-table [columns]="columns" [rows]="quotes()" [rowKey]="rowKeyFn" [clickable]="true" (rowClick)="openQuote($event)" />
+} @else {
+  <app-empty-state title="Unable to load live quotes" message="Check the connection and try again." />
+  <div class="mt-3 text-center">
+    <button type="button" (click)="retry()" class="rounded-md bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-700">Reconnect</button>
+  </div>
+}

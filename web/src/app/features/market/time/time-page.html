@@ -1,0 +1,31 @@
+<app-endpoint-header
+  title="Market Time"
+  description="Current market session state and server time."
+  backendRoute="GET /api/market/time"
+/>
+
+<button
+  type="button"
+  (click)="refresh()"
+  class="mb-4 inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+>
+  Refresh
+</button>
+
+@if (time.isLoading()) {
+  <app-loading-skeleton variant="card" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="refresh()" />
+} @else if (time.hasValue()) {
+  @let t = time.value();
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <app-financial-metric-card label="Exchange" [value]="t.exchange ?? '—'" />
+    <app-financial-metric-card label="Market State" [value]="t.marketState ?? '—'" />
+    <app-financial-metric-card label="Server Time" [value]="formatEpochSeconds(t.serverTimeEpoch)" />
+    <app-financial-metric-card label="Timezone" [value]="t.timezone ?? '—'" />
+  </div>
+
+  <div class="mt-4">
+    <app-data-freshness-indicator [metadata]="t.metadata" />
+  </div>
+}

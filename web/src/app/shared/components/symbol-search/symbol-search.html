@@ -1,0 +1,69 @@
+<div class="relative">
+  <svg lucideSearch class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></svg>
+  <input
+    #inputRef
+    type="search"
+    role="combobox"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="isOpen()"
+    [ngModel]="query()"
+    (ngModelChange)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+    [placeholder]="placeholder()"
+    class="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+  />
+
+  @if (isOpen()) {
+    <div
+      class="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+    >
+      @if (query().trim().length === 0) {
+        @if (recentSearches.entries().length) {
+          <p class="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Recent</p>
+          <ul>
+            @for (entry of recentSearches.entries(); track entry.symbol) {
+              <li>
+                <button
+                  type="button"
+                  (mousedown)="selectRecent(entry.symbol, entry.label)"
+                  class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <svg lucideClock class="h-3.5 w-3.5 text-slate-400"></svg>
+                  <span class="font-medium">{{ entry.symbol }}</span>
+                  <span class="truncate text-slate-400">{{ entry.label }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="px-3 py-3 text-sm text-slate-400">Start typing a company name or ticker.</p>
+        }
+      } @else if (isLoading()) {
+        <p class="px-3 py-3 text-sm text-slate-400">Searching...</p>
+      } @else if (items().length === 0) {
+        <p class="px-3 py-3 text-sm text-slate-400">No matches.</p>
+      } @else {
+        <ul role="listbox">
+          @for (item of items(); track item.symbol; let i = $index) {
+            <li role="option" [attr.aria-selected]="i === activeIndex()">
+              <button
+                type="button"
+                (mousedown)="select(item)"
+                class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm"
+                [class]="i === activeIndex() ? 'bg-violet-50 dark:bg-violet-900/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800'"
+              >
+                <span class="flex items-center gap-2 truncate">
+                  <span class="font-semibold text-slate-900 dark:text-white">{{ item.symbol }}</span>
+                  <span class="truncate text-slate-500 dark:text-slate-400">{{ item.longName ?? item.shortName }}</span>
+                </span>
+                <span class="shrink-0 text-xs text-slate-400">{{ item.exchange }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>

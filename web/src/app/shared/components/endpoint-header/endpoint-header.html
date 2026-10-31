@@ -1,0 +1,9 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ title() }}</h1>
+  @if (description()) {
+    <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{{ description() }}</p>
+  }
+  @if (backendRoute()) {
+    <p class="mt-1 font-mono text-xs text-slate-400 dark:text-slate-500">{{ backendRoute() }}</p>
+  }
+</div>

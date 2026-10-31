@@ -1,0 +1,181 @@
+# Codex Task: Integrate Yahoo Finance Internal WebSocket and Decode Live Quotes
+
+Act as a senior Java 17 and Spring Boot engineer. Integrate the Yahoo Finance WebSocket into my existing stock-market project, verify connectivity, subscribe to stock symbols, and decode incoming protobuf messages.
+
+## 1. Yahoo Finance WebSocket URL
+
+Use this observed, unofficial endpoint as the initial connection target:
+
+`wss://streamer.finance.yahoo.com/?version=2`
+
+Important:
+- This is an undocumented internal endpoint, not a guaranteed supported public API.
+- Verify that the endpoint remains accessible before implementing the integration.
+- Do not bypass authentication, access restrictions, or rate limits.
+- Keep the URL configurable rather than hardcoding it throughout the application.
+
+## 2. Inspect the existing project
+
+Before changing files:
+
+1. Inspect the backend structure, `pom.xml`, Java version, configuration, existing WebSocket client, quote DTOs, services, and caching.
+2. Find any existing Yahoo Finance integration and reuse it where appropriate.
+3. Preserve the existing REST APIs and Angular frontend contracts.
+4. Provide a short implementation plan, then implement the feature.
+
+## 3. Establish the WebSocket connection
+
+Connect to:
+
+`wss://streamer.finance.yahoo.com/?version=2`
+
+Requirements:
+- Use a Java WebSocket client compatible with the existing Spring Boot application.
+- Log connection success only after the WebSocket handshake succeeds.
+- Log connection failures with useful diagnostic details.
+- Handle connection closure and errors.
+- Implement graceful shutdown and bounded reconnect with exponential backoff and jitter.
+- Avoid duplicate connections and unbounded threads.
+- Keep the client connection separate from message decoding.
+
+## 4. Send subscription requests
+
+After the connection is established, subscribe using a JSON text frame:
+
+```json
+{
+  "subscribe": ["GOOGL", "AAPL", "MSFT"]
+}
+```
+
+To unsubscribe:
+
+```json
+{
+  "unsubscribe": ["GOOGL"]
+}
+```
+
+Requirements:
+- Make the symbol list configurable or manageable at runtime.
+- Validate symbols and prevent duplicate subscriptions.
+- Maintain the active subscription set.
+- Restore subscriptions after reconnection.
+- Confirm successful data delivery by receiving and decoding quote messages; do not treat the handshake alone as proof that subscriptions work.
+
+Verify the actual protocol against the current endpoint before relying on these example payloads.
+
+## 5. Decode incoming messages
+
+Example outer response:
+
+```json
+{
+  "type": "pricing",
+  "message": "CgVHT09HTBVcT6dDGPCxv/qraCoDTk1TMAg4AUXWuNS/SPr34RFlwPW0wLABiA7YAQT1AsD1tMD9Ata41L8="
+}
+```
+
+Implement this pipeline:
+
+1. Parse the outer JSON using Jackson.
+2. Read the `type` and `message` properties.
+3. Validate the message type.
+4. Base64-decode the `message` field.
+5. Parse the resulting binary bytes using the generated Yahoo `PricingData` protobuf class.
+6. Normalize available fields into the existing quote DTO or an application-owned `MarketQuote` DTO.
+7. Update the existing quote cache or publish the quote through the application's existing event mechanism.
+
+Use the schema reference:
+
+`https://github.com/ranaroussi/yfinance/blob/main/yfinance/pricing.proto`
+
+Verify the schema and field encodings before implementation. Do not assume an older schema includes every field in current messages.
+
+## 6. Protobuf dependency and generation
+
+Inspect the existing Maven configuration first.
+
+If needed, add a compatible `protobuf-java` dependency and configure the Maven protobuf plugin and `protoc` compiler.
+
+Place the schema in:
+
+`src/main/proto/pricing.proto`
+
+Generate the Java classes during the build. Do not attempt to parse protobuf data using Jackson or manually constructed byte offsets.
+
+## 7. Quote fields
+
+Decode and map supported fields when present:
+
+- Symbol (`id`)
+- Price (`price`)
+- Timestamp (`time`)
+- Currency (`currency`)
+- Exchange (`exchange`)
+- Percentage change (`changePercent`)
+- Absolute change (`change`)
+- Volume (`dayVolume`)
+- Day high and low (`dayHigh`, `dayLow`)
+- Opening price (`openPrice`)
+- Previous close (`previousClose`)
+- Bid and ask (`bid`, `ask`)
+
+Preserve unavailable fields as unavailable. Verify timestamp units and numeric encodings from the schema. Never fabricate quote values or assume a successful decode means the quote is current.
+
+## 8. Error handling
+
+Handle invalid JSON, missing fields, unsupported message types, invalid Base64, malformed protobuf bytes, and unexpected schema fields without crashing the WebSocket listener.
+
+Use structured logs and avoid logging every tick at INFO level.
+
+## 9. Tests and connection verification
+
+Implement unit tests for:
+- JSON envelope parsing.
+- Base64 decoding.
+- Protobuf decoding of the supplied GOOGL sample.
+- Invalid JSON and Base64.
+- Malformed protobuf data.
+- Unsupported message types.
+- Missing optional fields.
+- Multiple incoming frames where one is invalid.
+
+Add an integration test or diagnostic runner that attempts to connect to the configured WebSocket URL, subscribes to `GOOGL`, and waits for a valid decoded quote with a configurable timeout.
+
+Clearly distinguish:
+- `CONNECTED`: WebSocket handshake succeeded.
+- `SUBSCRIBED`: subscription request was sent.
+- `STREAMING`: a valid quote was decoded.
+- `STALE` or `DISCONNECTED`: data is unavailable or the connection has failed.
+
+A timeout must be reported as inconclusive data delivery, not automatically as a failed handshake.
+
+Do not make unit tests depend on external Yahoo availability.
+
+## 10. Configuration
+
+Externalize at least:
+
+- `yahoo.websocket.url`
+- Connection enablement.
+- Initial and maximum reconnect delay.
+- Reconnect limit or policy.
+- Initial subscription symbols.
+- Maximum subscription count.
+- Quote staleness threshold.
+
+Use safe defaults, and do not commit credentials or browser session cookies.
+
+## 11. Completion report
+
+After implementation, report:
+1. Files created and modified.
+2. Exact WebSocket URL used.
+3. Subscription request format.
+4. Example decoded quote.
+5. Build and test commands executed and their actual results.
+6. Whether a real Yahoo handshake and valid streaming message were verified.
+7. Any unresolved protocol or schema uncertainties.
+
+Keep changes focused on the WebSocket integration. Preserve the existing application and do not rebuild the Angular dashboard.

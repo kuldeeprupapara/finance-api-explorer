@@ -1,0 +1,249 @@
+YAHOO FINANCE ENDPOINTS AND USAGE DETAILS
+=========================================
+
+Note: These are unofficial/observed Yahoo Finance endpoint families. Availability, authentication, parameters, and response formats may change. They are not a guarantee that every endpoint currently works.
+
+1. MARKET DATA
+--------------
+
+GET /v8/finance/chart/{symbol}
+Usage: Historical prices, OHLCV, chart data, dividends, and stock splits.
+
+GET /v7/finance/quote?symbols={symbols}
+Usage: Retrieve quote snapshots for multiple stocks.
+
+GET /v7/finance/options/{symbol}
+Usage: Retrieve options chains, calls, puts, and strike prices.
+
+GET /v7/finance/options/{symbol}?date={timestamp}
+Usage: Retrieve options for a specific expiration date.
+
+GET /ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}
+Usage: Retrieve historical financial metrics over time.
+
+
+2. SEARCH AND SECURITY LOOKUP
+-----------------------------
+
+GET /v1/finance/search?q={query}
+Usage: Search companies, ticker symbols, securities, and related news.
+
+GET /v1/finance/lookup?query={query}&type={type}
+Usage: Find securities by name and asset type.
+
+GET /v1/finance/trending/{region}
+Usage: Retrieve trending symbols for a region, where supported.
+
+GET /ajax/SearchController_Suggest
+Usage: Legacy internal search suggestions.
+
+
+3. COMPANY PROFILE AND FINANCIALS
+---------------------------------
+
+GET /v10/finance/quoteSummary/{symbol}
+Usage: Retrieve company profile, financial information, valuation, analyst data, and ownership through modules.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=assetProfile
+Usage: Company description, sector, industry, and business information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=price,summaryDetail
+Usage: Price metadata, trading ranges, volume, and dividend-related information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=defaultKeyStatistics
+Usage: Key statistics, valuation ratios, beta, and shares information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=financialData
+Usage: Revenue, margins, profitability, and cash-flow metrics where available.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=incomeStatementHistory
+Usage: Historical annual income statements.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=incomeStatementHistoryQuarterly
+Usage: Historical quarterly income statements.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=balanceSheetHistory
+Usage: Historical annual balance sheets.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=balanceSheetHistoryQuarterly
+Usage: Historical quarterly balance sheets.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=cashflowStatementHistory
+Usage: Historical annual cash-flow statements.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=cashflowStatementHistoryQuarterly
+Usage: Historical quarterly cash-flow statements.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=earnings
+Usage: Earnings summaries.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=earningsHistory
+Usage: Historical earnings actuals and estimates.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=earningsTrend
+Usage: Earnings estimates and trends.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=calendarEvents
+Usage: Earnings and dividend-related calendar events where available.
+
+
+4. ANALYSTS AND OWNERSHIP
+-------------------------
+
+GET /v10/finance/quoteSummary/{symbol}?modules=recommendationTrend
+Usage: Analyst recommendation trends.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=upgradeDowngradeHistory
+Usage: Analyst rating changes.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=institutionOwnership
+Usage: Institutional ownership information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=fundOwnership
+Usage: Fund ownership information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=majorHoldersBreakdown
+Usage: Major shareholder categories.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=majorDirectHolders
+Usage: Major direct holders.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=insiderHolders
+Usage: Insider holdings.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=insiderTransactions
+Usage: Insider transaction records.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=netSharePurchaseActivity
+Usage: Insider share purchase and sale activity.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=secFilings
+Usage: Filing references where supported.
+
+
+5. FUNDS AND MARKET TRENDS
+--------------------------
+
+GET /v10/finance/quoteSummary/{symbol}?modules=fundProfile
+Usage: Fund profile information.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=fundPerformance
+Usage: Fund performance data.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=topHoldings
+Usage: Top holdings of supported funds.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=sectorTrend
+Usage: Sector trend data where available.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=industryTrend
+Usage: Industry trend data where available.
+
+GET /v10/finance/quoteSummary/{symbol}?modules=indexTrend
+Usage: Index trend data where available.
+
+
+6. STOCK SCREENING
+------------------
+
+POST /v1/finance/screener
+Usage: Execute supported stock screening queries.
+
+GET /v1/finance/screener/predefined/saved
+Usage: Retrieve predefined screener definitions where supported.
+
+Common predefined screener identifiers reported by community clients:
+- most_actives
+- day_gainers
+- day_losers
+- growth_technology_stocks
+- undervalued_growth_stocks
+
+These identifiers may not all be supported currently.
+
+
+7. MARKETS, SECTORS, AND INDUSTRIES
+-----------------------------------
+
+GET /v6/finance/quote/marketSummary
+Usage: Market index summaries and overview data.
+
+GET /v6/finance/markettime
+Usage: Market session timing and open/closed status where available.
+
+GET /v1/finance/sectors
+Usage: Retrieve sector directory information where supported.
+
+GET /v1/finance/sectors/{sector_key}
+Usage: Retrieve sector-specific information where supported.
+
+GET /v1/finance/industries
+Usage: Retrieve industry directory information where supported.
+
+GET /v1/finance/industries/{industry_key}
+Usage: Retrieve industry-specific information where supported.
+
+
+8. NEWS AND CALENDARS
+---------------------
+
+GET /v1/finance/search?q={query}
+Usage: Retrieve related news alongside search results when available.
+
+POST /v1/finance/visualization
+Usage: Internal visualization or calendar-related requests; payload depends on implementation.
+
+POST /xhr/ncp
+Usage: Internal news/content feed requests used by some website implementations.
+
+GET /calendar/earnings
+Usage: Yahoo Finance earnings calendar webpage; not necessarily a JSON API.
+
+
+9. STREAMING
+------------
+
+WebSocket: wss://streamer.finance.yahoo.com/?version=2
+Usage: Observed WebSocket interface for streaming price updates in compatible clients.
+
+
+10. AUTHENTICATION AND SESSION MANAGEMENT
+-----------------------------------------
+
+GET https://fc.yahoo.com
+Usage: Session-cookie bootstrap used by some clients.
+
+GET /v1/test/getcrumb
+Usage: Retrieve a session-bound crumb token for endpoints that require it.
+
+GET https://guce.yahoo.com/consent
+Usage: Consent/session flow in some implementations.
+
+POST https://consent.yahoo.com/v2/collectConsent
+Usage: Consent collection in some implementations.
+
+GET https://guce.yahoo.com/copyConsent
+Usage: Consent propagation in some implementations.
+
+
+11. INTERNAL AND DIAGNOSTIC ROUTES
+----------------------------------
+
+GET /inspect/contract
+Usage: Internal inspection or contract information in some implementations.
+
+GET /inspect/state
+Usage: Internal application state information in some implementations.
+
+GET /v6/finance/recommendationsbysymbol/{symbol}
+Usage: Recommendations route reported by some community references; verify availability.
+
+
+IMPLEMENTATION NOTES
+-------------------
+- These endpoint paths and module combinations are unofficial and may change.
+- Some endpoints require Yahoo session cookies and crumb tokens.
+- Keep cookies and tokens on the backend; never expose or log them.
+- Handle missing fields, rate limits, authentication errors, and upstream failures.
+- Do not assume a listed endpoint is currently accessible or suitable for commercial use.
+- Verify Yahoo's terms and relevant market-data licensing before commercial deployment.

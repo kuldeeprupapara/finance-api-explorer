@@ -1,0 +1,79 @@
+<app-endpoint-header
+  title="Screener"
+  description="Build a filter query and screen symbols by market data criteria."
+  backendRoute="POST /api/market/screener"
+/>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <app-parameter-form submitLabel="Run Screener" [submitting]="results.isLoading()" (reset)="resetForm()">
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Region</label>
+      <select formControlName="region" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+        @for (r of regions; track r) { <option [value]="r">{{ r }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Quote Type</label>
+      <select formControlName="quoteType" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950">
+        @for (t of quoteTypes; track t) { <option [value]="t">{{ t }}</option> }
+      </select>
+    </div>
+
+    <div class="sm:col-span-2 lg:col-span-4" formArrayName="criteria">
+      <div class="mb-1 flex items-center justify-between">
+        <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">Filter Criteria</label>
+        <button type="button" (click)="addCriterion()" class="text-xs font-medium text-violet-600 hover:underline dark:text-violet-400">
+          + Add criterion
+        </button>
+      </div>
+      <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Use plain numbers, for example <code>20</code> for P/E or <code>1000000000</code> for market cap. For <code>BTWN</code>, enter two bounds such as <code>10,20</code>.</p>
+      <div class="space-y-2">
+        @for (criterion of criteriaArray.controls; track $index; let i = $index) {
+          <div [formGroupName]="i" class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+            <select formControlName="field" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950">
+              @for (f of fields; track f) { <option [value]="f">{{ f }}</option> }
+            </select>
+            <select formControlName="operator" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950">
+              @for (op of operators; track op) { <option [value]="op">{{ op }}</option> }
+            </select>
+            <div>
+              <input
+                type="text"
+                formControlName="value"
+                placeholder="Value (or min,max for BTWN)"
+                class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                [class.border-rose-400]="criterion.controls.value.invalid && criterion.controls.value.touched"
+              />
+              @if (criterion.controls.value.invalid && criterion.controls.value.touched) {
+                <p class="mt-0.5 text-xs text-rose-600 dark:text-rose-400">Required.</p>
+              }
+            </div>
+            <button type="button" (click)="removeCriterion(i)" class="rounded-md border border-slate-300 px-2 text-sm text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+              Remove
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </app-parameter-form>
+</form>
+
+<div class="mt-4">
+  @if (results.isLoading()) {
+    <app-loading-skeleton [rows]="5" />
+  } @else if (apiError(); as err) {
+    <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+  } @else if (results.hasValue() && results.value(); as data) {
+    @if (data.items.length) {
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ data.total }} result(s) &middot; click a row to view its summary</p>
+        <app-export-controls [rows]="data.items" filename="screener-results.csv" />
+      </div>
+      <app-market-data-table [columns]="columns" [rows]="data.items" [rowKey]="rowKeyFn" [clickable]="true" (rowClick)="viewSymbol($event.symbol)" />
+    } @else {
+      <app-empty-state title="No symbols matched these criteria" />
+    }
+  } @else {
+    <app-empty-state title="Run the screener to see results" />
+  }
+</div>

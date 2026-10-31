@@ -1,0 +1,156 @@
+<app-endpoint-header
+  title="Chart / Historical Data"
+  description="Historical price data, volume, dividends and splits."
+  backendRoute="GET /api/market/chart/{symbol}"
+/>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <app-parameter-form submitLabel="Fetch Data" [submitting]="chart.isLoading()" (reset)="resetForm()">
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Symbol</label>
+      <app-symbol-search (symbolSelected)="onSymbolSelected($event.symbol)" />
+      <p class="mt-1 text-xs text-slate-400">Current: {{ form.controls.symbol.value }}</p>
+      @if (form.controls.symbol.invalid && form.controls.symbol.touched) {
+        <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">Enter a valid ticker symbol.</p>
+      }
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Range</label>
+      <select
+        formControlName="range"
+        class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+      >
+        @for (r of ranges; track r) {
+          <option [value]="r">{{ r }}</option>
+        }
+      </select>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Interval</label>
+      <select
+        formControlName="interval"
+        class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+      >
+        @for (i of intervals; track i) {
+          <option [value]="i">{{ i }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="flex flex-col justify-end gap-2">
+      <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+        <input type="checkbox" formControlName="includeDividends" />
+        Include Dividends
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+        <input type="checkbox" formControlName="includeSplits" />
+        Include Splits
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+        <input type="checkbox" formControlName="includeAdjustedClose" />
+        Adjusted Close
+      </label>
+    </div>
+
+    <div class="sm:col-span-2 lg:col-span-4">
+      <button
+        type="button"
+        (click)="advancedOpen.set(!advancedOpen())"
+        class="text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
+      >
+        {{ advancedOpen() ? '▾' : '▸' }} Advanced Parameters (custom date range)
+      </button>
+      @if (advancedOpen()) {
+        <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Period 1 (from)</label>
+            <input
+              type="date"
+              formControlName="period1"
+              class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Period 2 (to)</label>
+            <input
+              type="date"
+              formControlName="period2"
+              class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
+        </div>
+        <p class="mt-1 text-xs text-slate-400">When set, overrides the Range selector above.</p>
+        @if (form.errors?.['periodRange']) {
+          <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">Period 1 must be earlier than Period 2.</p>
+        }
+      }
+    </div>
+  </app-parameter-form>
+</form>
+
+<div class="mt-4">
+  @if (chart.isLoading()) {
+    <app-loading-skeleton variant="chart" />
+  } @else if (apiError(); as err) {
+    <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+  } @else if (chart.hasValue()) {
+    @let data = chart.value();
+    @if (data.candles.length === 0) {
+      <app-empty-state title="No candles returned" message="Try a different range or interval." />
+    } @else {
+      <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
+              {{ data.symbol }} <span class="text-sm font-normal text-slate-400">&middot; {{ data.exchangeName }}</span>
+            </h2>
+            <app-data-freshness-indicator [metadata]="data.metadata" />
+          </div>
+          <div class="inline-flex overflow-hidden rounded-md border border-slate-300 dark:border-slate-700">
+            <button
+              type="button"
+              (click)="chartView.set('candlestick')"
+              class="px-3 py-1.5 text-xs font-medium"
+              [class]="chartView() === 'candlestick' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'"
+            >
+              Candlestick
+            </button>
+            <button
+              type="button"
+              (click)="chartView.set('line')"
+              class="px-3 py-1.5 text-xs font-medium"
+              [class]="chartView() === 'line' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'"
+            >
+              Line
+            </button>
+          </div>
+        </div>
+
+        <app-candlestick-chart [candles]="data.candles" [chartType]="chartView()" class="block h-[280px] sm:h-[360px] lg:h-[420px]" />
+
+        @if (latestCandle(); as c) {
+          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <app-financial-metric-card label="Open" [value]="formatNumber(c.open)" />
+            <app-financial-metric-card label="High" [value]="formatNumber(c.high)" />
+            <app-financial-metric-card label="Low" [value]="formatNumber(c.low)" />
+            <app-financial-metric-card label="Close" [value]="formatNumber(c.close)" />
+            <app-financial-metric-card label="Adj Close" [value]="formatNumber(c.adjustedClose)" />
+            <app-financial-metric-card label="Volume" [value]="formatCompact(c.volume)" />
+          </div>
+        }
+      </div>
+
+      <div class="mt-4 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Historical Data</h3>
+        <app-export-controls [rows]="data.candles" filename="{{ data.symbol }}-{{ data.range }}-{{ data.interval }}.csv" />
+      </div>
+      <div class="mt-2">
+        <app-market-data-table [columns]="tableColumns" [rows]="data.candles" [rowKey]="rowKeyFn" />
+      </div>
+    }
+  } @else {
+    <app-empty-state title="Fetch chart data to get started" />
+  }
+</div>

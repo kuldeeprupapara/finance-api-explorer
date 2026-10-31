@@ -1,0 +1,38 @@
+<app-endpoint-header
+  title="Trending Tickers"
+  description="Currently trending symbols for a region. Click a row to view its summary."
+  backendRoute="GET /api/market/trending?region={region}"
+/>
+
+<div class="mb-4 max-w-xs">
+  <label class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Region</label>
+  <select
+    [ngModel]="region()"
+    (ngModelChange)="region.set($event)"
+    class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+  >
+    @for (r of regions; track r) {
+      <option [value]="r">{{ r }}</option>
+    }
+  </select>
+</div>
+
+@if (trending.isLoading()) {
+  <app-loading-skeleton [rows]="5" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="retry()" />
+} @else if (trending.hasValue() && trending.value().symbols.length) {
+  @let data = trending.value();
+  <app-data-freshness-indicator [metadata]="data.metadata" />
+  <div class="mt-2">
+    <app-market-data-table
+      [columns]="columns"
+      [rows]="data.symbols"
+      [rowKey]="rowKeyFn"
+      [clickable]="true"
+      (rowClick)="viewSymbol($event.symbol)"
+    />
+  </div>
+} @else {
+  <app-empty-state title="No trending symbols for this region" />
+}

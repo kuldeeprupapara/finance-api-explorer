@@ -1,0 +1,37 @@
+<app-endpoint-header
+  title="API Health"
+  description="Live status of every market-data integration."
+  backendRoute="GET /api/system/health"
+/>
+
+<button
+  type="button"
+  (click)="refresh()"
+  class="mb-4 inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+>
+  Refresh
+</button>
+
+@if (health.isLoading()) {
+  <app-loading-skeleton [rows]="6" />
+} @else if (apiError(); as err) {
+  <app-error-state [message]="err.message" [code]="err.code" (retry)="refresh()" />
+} @else if (health.hasValue()) {
+  @let h = health.value();
+
+  <div class="mb-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex items-center gap-3">
+      <span class="h-2.5 w-2.5 rounded-full" [class]="h.status === 'UP' ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+      <span class="font-semibold text-slate-900 dark:text-white">System {{ h.status }}</span>
+    </div>
+    <p class="mt-1 text-xs text-slate-400">As of {{ h.timestamp | date: 'medium' }}</p>
+  </div>
+
+  <div class="mb-3 flex flex-wrap gap-2">
+    @for (e of h.endpoints; track e.name) {
+      <app-api-status-badge [status]="e.status" />
+    }
+  </div>
+
+  <app-market-data-table [columns]="columns" [rows]="h.endpoints" [rowKey]="rowKeyFn" />
+}

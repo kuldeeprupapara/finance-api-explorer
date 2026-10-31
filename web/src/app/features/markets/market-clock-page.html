@@ -1,0 +1,186 @@
+<section class="market-clock">
+  <header class="clock-header">
+    <div>
+      <h1>Market Clock</h1>
+      <p>Track global market hours, live status and upcoming sessions across major exchanges.</p>
+    </div>
+    <div class="current-time"><strong>{{ headerDate() }}</strong></div>
+  </header>
+
+  <nav class="region-tabs">
+    @for (t of tabs; track t.label) {
+      <button type="button" [class.active]="region() === t.label" (click)="region.set(t.label)">
+        <span>◍</span>{{ t.label }}
+      </button>
+    }
+  </nav>
+
+  @if (sessions.isLoading()) {
+    <!-- PLACEHOLDER: your existing <app-loading-skeleton ... /> -->
+  } @else if (apiError(); as err) {
+    <!-- PLACEHOLDER: your existing <app-error-state ... (retry)="retry()" /> -->
+  } @else {
+    <div class="clock-hero">
+      <div class="world-pulse">
+        <svg class="world-map" [attr.viewBox]="'0 0 ' + mapW + ' ' + mapH" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map of market status">
+          <defs>
+            <radialGradient id="mapGlow" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="#0d4d7a" stop-opacity=".55" />
+              <stop offset="100%" stop-color="#041521" stop-opacity="0" />
+            </radialGradient>
+            <filter id="pinGlow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="3" />
+            </filter>
+          </defs>
+          <path [attr.d]="spherePath" fill="url(#mapGlow)" />
+          <path [attr.d]="graticulePath" class="graticule" />
+          <path [attr.d]="landPath()" class="land" />
+
+          @for (p of pins; track p.name) {
+            <g class="pin" [class.on]="pinOpen(p.tz)" [class.off]="!pinOpen(p.tz)"
+               [attr.transform]="'translate(' + p.x + ',' + p.y + ')'">
+              <circle class="halo" r="7" filter="url(#pinGlow)" />
+              <circle class="pulse" r="4" />
+              <circle class="core" r="3.2" />
+              <text class="pin-name" [attr.x]="p.dx" y="-3" [attr.text-anchor]="p.anchor">{{ p.name }}</text>
+              <text class="pin-time" [attr.x]="p.dx" y="9" [attr.text-anchor]="p.anchor">{{ clock(p.tz) }}</text>
+            </g>
+          }
+        </svg>
+      </div>
+
+      <div class="hero-right">
+        <div class="featured-clocks">
+          @for (s of featuredSessions(); track s.exchangeId) {
+            <div class="mini-clock">
+              <b><span class="flag">{{ flag(s) }}</span>{{ shortName(s) }}</b>
+              <span>{{ clock(s.timezone) }} {{ zoneAbbr(s.timezone) }}</span>
+              <div class="mini-foot">
+                <em [class]="stateClass(s.state)">{{ sessionLabel(s) }}</em>
+                <svg viewBox="0 0 100 30" preserveAspectRatio="none" [class.up]="isActive(s)" [class.down]="!isActive(s)">
+                  <polyline [attr.points]="spark(s)" fill="none" stroke-width="2" />
+                </svg>
+              </div>
+              <small>{{ transitionLabel(s) }}</small>
+            </div>
+          } @empty {
+            <p class="empty">No exchanges are available for this region.</p>
+          }
+        </div>
+
+        <div class="session-panel">
+          <div class="section-title">
+            <h2>Global Market Sessions <span>(Live)</span></h2>
+            <p>Current Time: <b>{{ clock(viewerTz) }} {{ viewerTzLabel }}</b></p>
+          </div>
+          <div class="time-ruler">
+            <span>12 AM</span><span>4 AM</span><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>8 PM</span><span>12 AM</span>
+          </div>
+          <div class="lanes-wrap">
+            <div class="now-line" [style.left.%]="nowPct()"><span>{{ clock(viewerTz) }}</span></div>
+            <div class="session-lanes">
+              @for (s of laneSessions(); track s.exchangeId) {
+                <div class="session-lane">
+                  <label>
+                    {{ flag(s) }} {{ shortName(s) }}
+                    <small>{{ laneRange(s) }}</small>
+                  </label>
+                  <div class="lane">
+                    @for (seg of segments(s); track $index) {
+                      <span class="bar" [class]="'bar ' + stateClass(s.state)"
+                            [style.left.%]="seg.left" [style.width.%]="seg.width"></span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clock-grid">
+      <div class="panel exchanges">
+        <div class="panel-head">
+          <h2>Major Exchanges</h2>
+          <div class="exchange-filters">
+            @for (f of filters; track f.key) {
+              <button type="button" [class.active]="exchangeFilter() === f.key" (click)="exchangeFilter.set(f.key)">{{ f.label }}</button>
+            }
+          </div>
+        </div>
+        <div class="table-head">
+          <span>Exchange</span><span>Country</span><span>Local Time</span><span>Status</span><span>Open - Close (Local)</span>
+        </div>
+        @for (s of tableSessions(); track s.exchangeId) {
+          <div class="exchange-row">
+            <b>{{ flag(s) }} {{ shortName(s) }}</b>
+            <span class="country">{{ country(s) }}</span>
+            <span class="mono">{{ clock(s.timezone) }}</span>
+            <em [class]="stateClass(s.state)">{{ sessionLabel(s) }}</em>
+            <span class="mono">{{ localRange(s) }}</span>
+          </div>
+        } @empty {
+          <p class="empty">No exchanges match this filter.</p>
+        }
+      </div>
+
+      <div class="side-stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Next to Open</h2></div>
+          <div class="table-head cols3"><span>Exchange</span><span>Opens In</span><span>Opens At ({{ viewerTzLabel }})</span></div>
+          @for (s of nextToOpen(); track s.exchangeId) {
+            <div class="compact-row cols3">
+              <b>{{ flag(s) }} {{ shortName(s) }}</b>
+              <span>{{ opensIn(s) }}</span>
+              <span>{{ viewerTime(s.nextOpenEpoch) }}</span>
+            </div>
+          } @empty {
+            <p class="empty">All displayed sessions are active.</p>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Market Holidays</h2></div>
+          @for (h of upcomingHolidays(); track h.name + h.date) {
+            <div class="compact-row">
+              <div><b>{{ h.name }}</b><small class="sub">{{ h.exchanges }}</small></div>
+              <span>{{ holidayDate(h.date) }}</span>
+              <em class="holiday tag">Holiday</em>
+            </div>
+          } @empty {
+            <p class="empty">No upcoming holidays.</p>
+          }
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Recently Closed</h2></div>
+          <div class="table-head cols3"><span>Exchange</span><span>Closed At ({{ viewerTzLabel }})</span><span>Duration</span></div>
+          @for (s of recentlyClosed(); track s.exchangeId) {
+            <div class="compact-row cols3">
+              <b>{{ flag(s) }} {{ shortName(s) }}</b>
+              <span>{{ viewerTime(s.lastCloseEpoch) }}</span>
+              <span>{{ sessionLength(s) }}</span>
+            </div>
+          } @empty {
+            <p class="empty">No recently closed sessions.</p>
+          }
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Time Zone Comparison</h2></div>
+          @for (s of visibleSessions().slice(0, 6); track s.exchangeId) {
+            <div class="timezone-row">
+              <b>{{ flag(s) }} {{ shortName(s) }} ({{ zoneAbbr(s.timezone) }})</b>
+              <span class="mono">{{ clock(s.timezone) }} &nbsp; {{ zoneDate(s.timezone) }}</span>
+            </div>
+          } @empty {
+            <p class="empty">No sessions to compare.</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>
